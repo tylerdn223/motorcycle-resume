@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Neon Apex // Motorcycle Run</title>
+  <style>
+    :root { --ink:#eaf7ff; --muted:#87a7b8; --cyan:#54e6ff; --pink:#ff5d8f; --panel:#091521; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; color:var(--ink); background:radial-gradient(circle at 50% 0%,#16384c 0,#061019 52%,#03070b 100%); font-family:Inter,ui-sans-serif,system-ui,sans-serif; }
+    .game-shell { width:min(100%, 980px); padding:24px; }
+    header { display:flex; align-items:end; justify-content:space-between; gap:16px; margin-bottom:14px; }
+    .eyebrow { margin:0 0 4px; color:var(--cyan); font:700 .72rem/1.2 monospace; letter-spacing:.2em; text-transform:uppercase; }
+    h1 { margin:0; font-size:clamp(1.8rem,4vw,3.2rem); letter-spacing:-.06em; }
+    .instructions { margin:0; color:var(--muted); font-size:.9rem; text-align:right; }
+    .hud { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px; }
+    .stat { min-width:112px; padding:10px 14px; border:1px solid #234255; border-radius:12px; background:#08131cdd; box-shadow:0 8px 24px #0004; }
+    .stat span { display:block; color:var(--muted); font:700 .68rem monospace; letter-spacing:.14em; text-transform:uppercase; }
+    .stat strong { display:block; margin-top:3px; color:var(--cyan); font-size:1.3rem; }
+    .stage { position:relative; overflow:hidden; border:1px solid #32627a; border-radius:18px; background:#061018; box-shadow:0 24px 70px #0008, inset 0 0 40px #54e6ff12; }
+    canvas { display:block; width:100%; height:auto; aspect-ratio:16/10; }
+    .overlay { position:absolute; inset:0; display:grid; place-items:center; padding:24px; background:#02080dcc; text-align:center; }
+    .overlay.hidden { display:none; }
+    .card { max-width:440px; padding:28px; border:1px solid #32627a; border-radius:18px; background:#081722f2; box-shadow:0 16px 50px #000b; }
+    .card h2 { margin:0 0 8px; font-size:clamp(1.6rem,4vw,2.5rem); }
+    .card p { margin:0 0 20px; color:var(--muted); line-height:1.6; }
+    button { border:0; border-radius:999px; padding:12px 22px; color:#041018; background:var(--cyan); font-weight:800; cursor:pointer; box-shadow:0 0 24px #54e6ff55; }
+    button:hover { filter:brightness(1.1); transform:translateY(-1px); }
+    .controls { display:flex; justify-content:space-between; gap:16px; margin-top:14px; color:var(--muted); font-size:.82rem; }
+    .game-shell a { color:#fff; }
+    .controls b { color:var(--ink); }
+    .touch { display:none; gap:8px; }
+    .touch button { width:48px; height:42px; padding:0; border:1px solid #32627a; color:var(--cyan); background:#0b2230; box-shadow:none; }
+    @media (max-width:650px) { .game-shell { padding:14px; } header { display:block; } .instructions { margin-top:8px; text-align:left; } .touch { display:flex; } .controls { align-items:center; } }
+  </style>
+</head>
+<body>
+  <main class="game-shell">
+    <header>
+      <div><p class="eyebrow">Neon Apex // Time Trial</p><h1>Motorcycle Run</h1></div>
+      <p class="instructions">Dodge the barriers. Hold your line.<br>Finish five laps to win.</p>
+    </header>
+    <section class="hud" aria-label="Race statistics">
+      <div class="stat"><span>Lap</span><strong id="lap">1 / 5</strong></div>
+      <div class="stat"><span>Speed</span><strong id="speed">0 km/h</strong></div>
+      <div class="stat"><span>Time</span><strong id="time">0.0s</strong></div>
+      <div class="stat"><span>Best</span><strong id="best">--</strong></div>
+    </section>
+    <section class="stage">
+      <canvas id="game" width="960" height="600" aria-label="Motorcycle racetrack game"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="card"><h2 id="overlayTitle">Ready to ride?</h2><p id="overlayText">Use <b>← →</b> or <b>A D</b> to steer. Hold <b>↑ / W</b> to accelerate and <b>↓ / S</b> to brake. Avoid the red barriers and cross the finish line five times.</p><button id="start">Start race</button></div>
+      </div>
+    </section>
+    <div class="controls"><span><b>← →</b> / <b>A D</b> steer · <b>↑ ↓</b> speed · <b>Space</b> pause</span><div class="touch"><button data-key="ArrowLeft" aria-label="Steer left">←</button><button data-key="ArrowUp" aria-label="Accelerate">↑</button><button data-key="ArrowDown" aria-label="Brake">↓</button><button data-key="ArrowRight" aria-label="Steer right">→</button></div><span id="message">Track clear</span></div>
+    <p><a href="fromscratch.html">Back to Scratch Page</a></p>
+  </main>
+  <script>
+    const canvas = document.querySelector('#game'), ctx = canvas.getContext('2d');
+    const $ = id => document.getElementById(id);
+    const W = canvas.width, H = canvas.height, road = { left:250, right:710 };
+    const TOTAL_LAPS = 5, LAP_DISTANCE = 1800;
+    let bike, obstacles, running = false, paused = false, won = false, elapsed = 0, last = 0, distance = 0, lap = 1, speed = 118, best = Number(localStorage.getItem('neonApexBest') || 0);
+    const keys = {};
+    function overlaps(a,b) { return Math.abs(a.x-b.x)<(a.w+b.w)/2+18 && Math.abs(a.y-b.y)<(a.h+b.h)/2+42; }
+    function spawnObstacle(o,index=-1) { let tries=0; do { o.w=38+Math.random()*22; o.h=22; o.x=road.left+35+Math.random()*390; o.y=index>=0 ? -100-index*150 : -80-Math.random()*220; tries++; } while(tries<100 && obstacles.some(other=>other!==o && overlaps(o,other))); }
+    function reset() { bike = { x:W/2, y:H-110, w:32, h:58, tilt:0 }; obstacles = []; elapsed=0; distance=0; lap=1; speed=118; won=false; paused=false; last=performance.now(); for(let i=0;i<12;i++){ const obstacle={}; obstacles.push(obstacle); spawnObstacle(obstacle,i); } updateHud(); }
+    function start() { reset(); running=true; $('overlay').classList.add('hidden'); $('message').textContent='Track clear'; requestAnimationFrame(loop); }
+    function end(title,text) { running=false; $('overlayTitle').textContent=title; $('overlayText').innerHTML=text; $('start').textContent='Ride again'; $('overlay').classList.remove('hidden'); }
+    function updateHud() { $('lap').textContent=`${Math.min(lap,TOTAL_LAPS)} / ${TOTAL_LAPS}`; $('speed').textContent=running&&!paused ? `${Math.round(speed)} km/h` : '0 km/h'; $('time').textContent=elapsed.toFixed(1)+'s'; $('best').textContent=best ? best.toFixed(1)+'s' : '--'; }
+    function roadY(y) { return y; }
+    function drawTrack() {
+      const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#112934'); g.addColorStop(1,'#061016'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='#0b171d'; ctx.fillRect(road.left,0,road.right-road.left,H);
+      ctx.fillStyle='#c8f7ff'; ctx.fillRect(road.left-6,0,6,H); ctx.fillRect(road.right,0,6,H);
+      ctx.strokeStyle='#54e6ff55'; ctx.lineWidth=3; ctx.setLineDash([32,38]); ctx.lineDashOffset=-(distance%70); ctx.beginPath(); ctx.moveTo(road.left+153,0); ctx.lineTo(road.left+153,H); ctx.moveTo(road.left+307,0); ctx.lineTo(road.left+307,H); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle='#142d38'; for(let y=-(distance%52);y<H;y+=52){ctx.fillRect(road.left-48,y,25,24);ctx.fillRect(road.right+23,y+26,25,24);}
+      ctx.fillStyle='#54e6ff'; ctx.font='700 12px monospace'; ctx.fillText('APEX',road.left+14,32); ctx.fillText('APEX',road.right-49,32);
+    }
+    function drawBike() { ctx.save(); ctx.translate(bike.x,bike.y); ctx.rotate(bike.tilt); ctx.shadowColor='#54e6ff'; ctx.shadowBlur=18; ctx.fillStyle='#050b10'; ctx.beginPath(); ctx.ellipse(0,0,12,34,0,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0; ctx.fillStyle='#ff5d8f'; ctx.beginPath(); ctx.moveTo(0,-29); ctx.lineTo(12,8); ctx.lineTo(0,25); ctx.lineTo(-12,8); ctx.closePath(); ctx.fill(); ctx.fillStyle='#d8fbff'; ctx.beginPath(); ctx.ellipse(0,-16,6,9,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#54e6ff'; ctx.fillRect(-16,-4,32,5); ctx.restore(); }
+    function drawObstacle(o) { ctx.save(); ctx.translate(o.x,o.y); ctx.shadowColor='#ff5d8f'; ctx.shadowBlur=14; ctx.fillStyle='#ff5d8f'; ctx.fillRect(-o.w/2,-o.h/2,o.w,o.h); ctx.shadowBlur=0; ctx.fillStyle='#351526'; ctx.fillRect(-o.w/2+6,-o.h/2+5,o.w-12,4); ctx.fillRect(-o.w/2+6,o.h/2-9,o.w-12,4); ctx.restore(); }
+    function hit(a,b) { return Math.abs(a.x-b.x)<(a.w+b.w)/2-3 && Math.abs(a.y-b.y)<(a.h+b.h)/2-4; }
+    function loop(now) { if(!running)return; const dt=Math.min((now-last)/1000,.04); last=now; if(!paused){ elapsed+=dt; const throttle=keys.ArrowUp||keys.w, brake=keys.ArrowDown||keys.s; speed += (throttle?110:0)*dt; speed -= (brake?170:12)*dt; speed=Math.max(55,Math.min(230,speed)); distance+=speed*dt; lap=Math.floor(distance/LAP_DISTANCE)+1; bike.x += ((keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0))*330*dt; bike.x=Math.max(road.left+28,Math.min(road.right-28,bike.x)); bike.tilt=((keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0))*.18; obstacles.forEach(o=>o.y+=(speed+95)*dt); obstacles.forEach(o=>{if(o.y>H+40)spawnObstacle(o);}); if(distance>=TOTAL_LAPS*LAP_DISTANCE){best=best?Math.min(best,elapsed):elapsed;localStorage.setItem('neonApexBest',best);updateHud();end('Finish line!',`You cleared the five-lap circuit in <b>${elapsed.toFixed(1)} seconds</b>.`);} if(obstacles.some(o=>hit(bike,o))){$('message').textContent='Barrier impact!'; end('Wipeout!',`You hit a barrier after <b>${elapsed.toFixed(1)} seconds</b>.`);} updateHud();} drawTrack(); obstacles.forEach(drawObstacle); drawBike(); requestAnimationFrame(loop); }
+    $('start').addEventListener('click',start); window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault(); if(e.key===' ')paused=!paused; keys[e.key]=true;}); window.addEventListener('keyup',e=>keys[e.key]=false); document.querySelectorAll('[data-key]').forEach(b=>{b.addEventListener('pointerdown',()=>keys[b.dataset.key]=true); b.addEventListener('pointerup',()=>keys[b.dataset.key]=false); b.addEventListener('pointerleave',()=>keys[b.dataset.key]=false);}); reset(); drawTrack(); obstacles.forEach(drawObstacle); drawBike();
+  </script>
+</body>
+</html>

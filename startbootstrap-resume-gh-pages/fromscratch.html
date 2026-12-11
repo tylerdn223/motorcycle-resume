@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Favorite Motorcycles</title>
+    <link rel="stylesheet" href="css/fromscratch.css">
+</head>
+<body>
+    <main>
+        <div class="page-header">
+            <h1>My Favorite Motorcycles</h1>
+        </div>
+        <p><a href="#tableau-data">View Tableau data</a></p>
+
+        <div class="favorites-list">
+            <ol>
+                <li>
+                    Motorcycles I've Owned
+                    <ul>
+                        <li>2001 Suzuki GSX-R750</li>
+                        <li>2007 Yamaha YZF-R6</li>
+                    </ul>
+                </li>
+                <li>
+                    Motorcycles I'd Like to Own One Day
+                    <ul>
+                        <li>BMW S1000RR</li>
+                        <li>Honda Grom</li>
+                        <li>Yamaha YZF-R1</li>
+                    </ul>
+                </li>
+            </ol>
+        </div>
+
+        <div class="media-content">
+            <section class="motorcycle-photos" aria-label="My motorcycles">
+                <figure>
+                    <img src="assets/img/yamaha-r6.png" alt="Black Yamaha R6 motorcycle">
+                    <figcaption>My Yamaha R6</figcaption>
+                </figure>
+                <figure>
+                    <img src="assets/img/suzuki-gsx-r-cropped.png" alt="Yellow Suzuki GSX-R motorcycle">
+                    <figcaption>My Suzuki GSX-R</figcaption>
+                </figure>
+            </section>
+
+            <section class="motorcycle-video" aria-label="Motorcycle video">
+                <h2>Yamaha R6 In Action!</h2>
+                <iframe
+                    src="https://www.youtube.com/embed/RwTsUCn3OAQ"
+                    title="Motorcycle video"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowfullscreen>
+                </iframe>
+            </section>
+
+            <section id="tableau-data" class="tableau-section" aria-label="Yamaha R6 horsepower and torque data">
+                <h2>Yamaha R6 Horsepower and Torque Data</h2>
+                <div class="tableauPlaceholder" id="viz1796933808139">
+                    <noscript>
+                        <a href="https://public.tableau.com/views/2007YamahaR6HPandTQData/Sheet1?:showVizHome=no">
+                            <img
+                                alt="Yamaha R6 horsepower and torque data"
+                                src="https://public.tableau.com/static/images/20/2007YamahaR6HPandTQData/Sheet1/1_rss.png">
+                        </a>
+                    </noscript>
+                    <object class="tableauViz">
+                        <param name="host_url" value="https%3A%2F%2Fpublic.tableau.com%2F">
+                        <param name="embed_code_version" value="3">
+                        <param name="site_root" value="">
+                        <param name="name" value="2007YamahaR6HPandTQData/Sheet1">
+                        <param name="tabs" value="no">
+                        <param name="toolbar" value="yes">
+                        <param name="static_image" value="https://public.tableau.com/static/images/20/2007YamahaR6HPandTQData/Sheet1/1.png">
+                        <param name="animate_transition" value="yes">
+                        <param name="display_static_image" value="yes">
+                        <param name="display_spinner" value="yes">
+                        <param name="display_overlay" value="yes">
+                        <param name="display_count" value="yes">
+                        <param name="language" value="en-US">
+                    </object>
+                </div>
+                <script type="text/javascript">
+                    const tableauContainer = document.getElementById("viz1796933808139");
+                    const tableauViz = tableauContainer.getElementsByTagName("object")[0];
+                    tableauViz.style.width = "100%";
+                    tableauViz.style.height = (tableauContainer.offsetWidth * 0.75) + "px";
+                    const tableauScript = document.createElement("script");
+                    tableauScript.src = "https://public.tableau.com/javascripts/api/viz_v1.js";
+                    tableauViz.parentNode.insertBefore(tableauScript, tableauViz);
+                </script>
+            </section>
+        </div>
+
+        <p><a href="index.html">My Resume</a></p>
+        <p><a href="webapp.html">Play the Motorcycle Game</a></p>
+    </main>
+</body>
+</html>
